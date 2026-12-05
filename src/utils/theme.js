@@ -16,5 +16,5 @@ export function applyTheme(root, button, theme) {
   } else {
     root.removeAttribute('data-theme');
   }
-  button.textContent = theme === 'light' ? 'ダーク' : 'ライト';
+  button.textContent = '◐';
 }

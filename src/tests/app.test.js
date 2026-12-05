@@ -98,27 +98,27 @@ describe('App', () => {
     expect(wrapper.find('.hero').exists()).toBe(false);
     expect(wrapper.find('.site-footer').exists()).toBe(false);
     // Signed out: the theme toggle is visible, the logout button is not.
-    expect(wrapper.find('.logout-btn').exists()).toBe(false);
+    expect(wrapper.find('[title="サインアウト"]').exists()).toBe(false);
   });
 
   describe('theme', () => {
-    const themeButton = (wrapper) => wrapper.get('.header-buttons .theme-toggle');
+    const themeButton = (wrapper) => wrapper.get('.header-buttons .icon-button');
 
     it('defaults to dark and toggles to light, persisting the choice', async () => {
       const wrapper = await mountApp();
 
-      expect(themeButton(wrapper).text()).toBe('ライト');
+      expect(themeButton(wrapper).text()).toBe('◐');
       expect(document.documentElement.getAttribute('data-theme')).toBe(null);
 
       await themeButton(wrapper).trigger('click');
 
-      expect(themeButton(wrapper).text()).toBe('ダーク');
+      expect(themeButton(wrapper).text()).toBe('◐');
       expect(localStorage.getItem('bucket-list-theme')).toBe('light');
       expect(document.documentElement.getAttribute('data-theme')).toBe('light');
 
       await themeButton(wrapper).trigger('click');
 
-      expect(themeButton(wrapper).text()).toBe('ライト');
+      expect(themeButton(wrapper).text()).toBe('◐');
       expect(localStorage.getItem('bucket-list-theme')).toBe('dark');
       expect(document.documentElement.getAttribute('data-theme')).toBe(null);
     });
@@ -128,7 +128,7 @@ describe('App', () => {
 
       const wrapper = await mountApp();
 
-      expect(themeButton(wrapper).text()).toBe('ダーク');
+      expect(themeButton(wrapper).text()).toBe('◐');
       expect(document.documentElement.getAttribute('data-theme')).toBe('light');
     });
   });
@@ -273,7 +273,7 @@ describe('App', () => {
     fetchItems.mockResolvedValue(sampleRaw());
     const wrapper = await mountApp();
 
-    await wrapper.get('.logout-btn').trigger('click');
+    await wrapper.get('[title="サインアウト"]').trigger('click');
     await flushPromises();
 
     expect(wrapper.find('.auth-gate').exists()).toBe(true);
