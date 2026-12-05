@@ -1,31 +1,31 @@
 <template>
   <section class="table-wrap share-panel">
-    <h2 class="section-title">一時リンク（30日有効）</h2>
+    <h2 class="section-title">一時アクセスリンク</h2>
     <p class="share-note">
-      発行したリンクは本人の管理用として読み書きできます。発行すると前のリンクは無効になります。
+      1か月間有効です。リンクを持つ人はログインなしで読み書きできます。再発行すると以前のリンクは無効になります。
     </p>
     <div v-show="issued" class="share-issued">
-      <input class="share-url" type="text" readonly :value="shareUrl" />
-      <button type="button" class="share-copy" @click="copyShareUrl">
-        {{ copied ? 'コピー完了' : 'コピー' }}
+      <input ref="shareCopyInput" class="share-url" type="text" readonly aria-label="一時アクセスURL" :value="shareUrl" />
+      <button type="button" class="theme-toggle share-copy" :disabled="busy" @click="copyShareUrl">
+        {{ copied ? 'コピーしました' : 'URLをコピー' }}
       </button>
       <p class="share-meta">
         有効期限: {{ expiryLabel }}（{{ remainingLabel }}）
       </p>
     </div>
-    <p v-if="message" class="share-message">{{ message }}</p>
+    <p v-if="message" class="share-message" role="status">{{ message }}</p>
     <div class="share-actions">
-      <button type="button" class="share-issue" :disabled="busy" @click="issue">
-        {{ issued ? '再発行する' : 'リンクを発行する' }}
+      <button type="button" class="theme-toggle share-issue" :disabled="busy" @click="issue">
+        {{ issued ? '新しいURLを発行し直す' : '1か月間有効なURLを発行' }}
       </button>
       <button
         v-if="issued"
         type="button"
-        class="share-revoke"
+        class="theme-toggle share-revoke"
         :disabled="busy"
         @click="revoke"
       >
-        取り消す
+        今すぐ無効化する
       </button>
     </div>
   </section>
@@ -99,9 +99,22 @@ const revoke = async () => {
   );
 };
 
+const shareCopyInput = ref(null);
 const copyShareUrl = async () => {
-  await navigator.clipboard.writeText(shareUrl.value);
-  flashCopied();
+  const url = shareUrl.value;
+  if (!url || busy.value) return;
+  let success = false;
+  try {
+    await navigator.clipboard.writeText(url);
+    success = true;
+  } catch {
+    shareCopyInput.value?.focus();
+    shareCopyInput.value?.select();
+    try { success = !!shareCopyInput.value && document.execCommand('copy') === true; } catch { /* manual copy */ }
+  }
+  if (shareUrl.value !== url) return;
+  message.value = success ? '' : 'コピーできませんでした。URLを長押ししてコピーしてください。';
+  if (success) flashCopied();
 };
 </script>
 
@@ -160,39 +173,4 @@ const copyShareUrl = async () => {
   gap: 10px;
 }
 
-.share-issue {
-  border: 1px solid var(--primary);
-  background: var(--primary);
-  color: #ffffff;
-  border-radius: 999px;
-  padding: 9px 20px;
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.share-copy,
-.share-revoke {
-  border: 1px solid var(--border);
-  background: var(--surface-elevated);
-  color: var(--text);
-  border-radius: 999px;
-  padding: 9px 18px;
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-
-.share-copy:hover,
-.share-revoke:hover {
-  border-color: var(--primary);
-}
-
-.share-issue:disabled,
-.share-copy:disabled,
-.share-revoke:disabled {
-  opacity: 0.5;
-  cursor: wait;
-}
 </style>
