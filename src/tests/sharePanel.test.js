@@ -35,7 +35,7 @@ describe('SharePanel', () => {
     const input = wrapper.get('.share-url');
     expect(input.element.value).toContain('#share=tok-123');
     expect(wrapper.text()).toContain('有効期限:');
-    expect(wrapper.get('.share-issue').text()).toBe('再発行する');
+    expect(wrapper.get('.share-issue').text()).toBe('新しいURLを発行し直す');
   });
 
   it('copies the share URL and resets the label', async () => {
@@ -52,17 +52,29 @@ describe('SharePanel', () => {
 
     await wrapper.get('.share-copy').trigger('click');
     expect(writeText).toHaveBeenCalledWith(expect.stringContaining('#share=tok-123'));
-    expect(wrapper.get('.share-copy').text()).toBe('コピー完了');
+    expect(wrapper.get('.share-copy').text()).toBe('コピーしました');
 
     await wrapper.get('.share-copy').trigger('click');
     vi.advanceTimersByTime(3000);
     await flushPromises();
-    expect(wrapper.get('.share-copy').text()).toBe('コピー');
+    expect(wrapper.get('.share-copy').text()).toBe('URLをコピー');
 
     // Unmounting with a pending copy timer clears it without errors.
     await wrapper.get('.share-copy').trigger('click');
     wrapper.unmount();
     vi.useRealTimers();
+  });
+
+  it('offers manual copy instead of falsely claiming success on rejection', async () => {
+    Object.assign(navigator, { clipboard: { writeText: vi.fn().mockRejectedValue(new Error('blocked')) } });
+    issueShare.mockResolvedValue({ share_token: 'tok-123', expires_at: '2026-12-07T00:00:00.000Z' });
+    const wrapper = mountPanel();
+    await wrapper.get('.share-issue').trigger('click');
+    await flushPromises();
+    await wrapper.get('.share-copy').trigger('click');
+    await flushPromises();
+    expect(wrapper.get('.share-copy').text()).toBe('URLをコピー');
+    expect(wrapper.get('[role="status"]').text()).toContain('長押ししてコピー');
   });
 
   it('revokes the issued link', async () => {

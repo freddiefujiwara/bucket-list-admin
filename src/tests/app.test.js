@@ -208,7 +208,7 @@ describe('App', () => {
     expect(wrapper.findAll('article.card')).toHaveLength(3);
     expect(wrapper.text()).toContain('全3件（達成済み 1件）');
     // The owner sees the share panel.
-    expect(wrapper.text()).toContain('一時リンク（30日有効）');
+    expect(wrapper.text()).toContain('一時アクセスリンク');
   });
 
   it('loads tiles with a share token and hides the share panel', async () => {
@@ -219,7 +219,7 @@ describe('App', () => {
 
     expect(fetchItems).toHaveBeenCalledWith({ sessionToken: '', shareToken: 'share-token' });
     expect(wrapper.findAll('article.card')).toHaveLength(3);
-    expect(wrapper.text()).not.toContain('一時リンク（30日有効）');
+    expect(wrapper.text()).not.toContain('一時アクセスリンク');
   });
 
   it('returns to the login gate when the credentials are rejected', async () => {
