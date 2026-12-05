@@ -6,19 +6,21 @@
         <div class="header-buttons">
           <button
             ref="themeButton"
-            class="theme-toggle"
+            class="icon-button"
             type="button"
+            title="テーマ切り替え"
             @click="toggleTheme"
           >
-            {{ themeLabel }}
+            ◐
           </button>
           <button
             v-if="isAuthenticated"
-            class="theme-toggle logout-btn"
+            class="icon-button"
             type="button"
+            title="サインアウト"
             @click="logout"
           >
-            ログアウト
+            ⎋
           </button>
         </div>
       </div>
@@ -123,7 +125,6 @@ const shareExpired = ref(false);
 
 const theme = ref(resolveTheme(localStorage.getItem(THEME_KEY)));
 const themeButton = ref(null);
-const themeLabel = computed(() => (theme.value === 'light' ? 'ダーク' : 'ライト'));
 
 const toggleTheme = () => {
   theme.value = nextTheme(theme.value);

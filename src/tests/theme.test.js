@@ -32,7 +32,7 @@ describe('theme', () => {
       removeAttribute: vi.fn()
     });
 
-    it('sets data-theme and shows the dark label for light theme', () => {
+    it('sets data-theme and shows the ◐ icon for light theme', () => {
       const root = makeRoot();
       const button = { textContent: '' };
 
@@ -40,10 +40,10 @@ describe('theme', () => {
 
       expect(root.setAttribute).toHaveBeenCalledWith('data-theme', 'light');
       expect(root.removeAttribute).not.toHaveBeenCalled();
-      expect(button.textContent).toBe('ダーク');
+      expect(button.textContent).toBe('◐');
     });
 
-    it('removes data-theme and shows the light label for dark theme', () => {
+    it('removes data-theme and shows the ◐ icon for dark theme', () => {
       const root = makeRoot();
       const button = { textContent: '' };
 
@@ -51,7 +51,7 @@ describe('theme', () => {
 
       expect(root.removeAttribute).toHaveBeenCalledWith('data-theme');
       expect(root.setAttribute).not.toHaveBeenCalled();
-      expect(button.textContent).toBe('ライト');
+      expect(button.textContent).toBe('◐');
     });
   });
 });
