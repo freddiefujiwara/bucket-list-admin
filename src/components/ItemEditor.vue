@@ -94,7 +94,7 @@
 <script setup>
 import { computed, reactive } from 'vue';
 import { confirmDeleteItem } from '../utils/confirmDelete';
-import { formatDateInputValue } from '../utils/formatters';
+import { createItemDraft, toItemPayload } from '../utils/itemDraft';
 
 const AGE_OPTIONS = [40, 50, 60, 70, 80, 90, 100];
 
@@ -121,38 +121,10 @@ const emit = defineEmits(['save', 'delete', 'cancel']);
 
 const isNew = computed(() => props.item === null);
 
-const form = reactive({
-  title: props.item?.title ?? '',
-  category: props.item?.category ?? '',
-  targetAge: props.item?.targetAge ?? 50,
-  note: props.item?.note ?? '',
-  nextAction: props.item?.nextAction ?? '',
-  progress: props.item?.progress ?? '',
-  status: props.item?.status ?? '',
-  imageUrl: props.item?.imageUrl ?? '',
-  completed: props.item?.completed ?? false,
-  completedDate: formatDateInputValue(props.item?.completedAt)
-});
+const form = reactive(createItemDraft(props.item));
 
 const save = () => {
-  const payload = {
-    title: form.title,
-    category: form.category,
-    target_age: form.targetAge,
-    note: form.note,
-    next_action: form.nextAction,
-    progress: form.progress,
-    status: form.completed ? '' : form.status,
-    image_url: form.imageUrl,
-    completed: form.completed
-  };
-  if (!isNew.value) {
-    payload.id = props.item.id;
-  }
-  if (form.completed && form.completedDate) {
-    payload.completed_at = new Date(`${form.completedDate}T00:00:00+09:00`).toISOString();
-  }
-  emit('save', payload);
+  emit('save', toItemPayload(form, props.item));
 };
 
 const remove = () => {
