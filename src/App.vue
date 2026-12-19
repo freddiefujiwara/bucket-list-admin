@@ -120,7 +120,7 @@ import { useTiles } from './composables/useTiles';
 import { useTileEditor } from './composables/useTileEditor';
 import { THEME_KEY, applyTheme, nextTheme, resolveTheme } from './utils/theme';
 import { registerWebMcpTools } from './webmcp';
-import { createBucketListTools } from './webmcpTools';
+import { createBucketListTools, createBucketListWriteTools } from './webmcpTools';
 
 const authNotice = ref('');
 const shareExpired = ref(false);
@@ -147,7 +147,9 @@ const {
   authParams,
   googleScriptError,
   googleButtonRoot,
-  logout
+  logout,
+  currentSession,
+  isCurrentSession
 } = useAuth();
 
 const handleAuthError = () => {
@@ -206,12 +208,22 @@ const {
   saveEditor, deleteEditor, deleteFromModal,
 } = useTileEditor({ selectedTile, closeTile, createItem, updateItem, deleteItem });
 
-// WebMCP: read-only tools for AI agents in the browser (no-op elsewhere).
+// WebMCP: tools for AI agents in the browser (no-op elsewhere). The
+// write tools act only as the page's signed-in session.
 let webMcpController = null;
 onMounted(() => {
-  webMcpController = registerWebMcpTools(
-    createBucketListTools({ isAuthenticated, loading, error, tiles })
-  );
+  webMcpController = registerWebMcpTools([
+    ...createBucketListTools({ isAuthenticated, loading, error, tiles }),
+    ...createBucketListWriteTools({
+      tiles,
+      loading,
+      error,
+      currentSession,
+      isCurrentSession,
+      reload: loadTiles,
+      onAuthError: handleAuthError
+    })
+  ]);
 });
 onUnmounted(() => webMcpController?.abort());
 </script>

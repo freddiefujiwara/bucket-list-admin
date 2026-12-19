@@ -10,11 +10,12 @@ vi.mock('../services/api', async (importOriginal) => {
   return {
     ...actual,
     fetchItems: vi.fn(),
+    postAction: vi.fn(),
     revokeSession: vi.fn().mockResolvedValue({})
   };
 });
 
-const { fetchItems } = await import('../services/api');
+const { fetchItems, postAction } = await import('../services/api');
 
 const raw = [
   { id: 1, category: 'Travel', target_age: 40, title: 'See the aurora', note: 'Norway in winter', next_action: 'Book flights', status: 'in_progress', image_url: 'https://example.com/a.jpg' },
@@ -157,7 +158,10 @@ describe('bucket list WebMCP tools', () => {
     expect(registered.map((entry) => entry.tool.name)).toEqual([
       'get_bucket_list_summary',
       'list_bucket_list_items',
-      'get_bucket_list_item'
+      'get_bucket_list_item',
+      'add_bucket_list_item',
+      'update_bucket_list_item',
+      'delete_bucket_list_item'
     ]);
     const summary = await registered[0].tool.execute();
     expect(summary.total).toBe(4);
@@ -171,5 +175,48 @@ describe('bucket list WebMCP tools', () => {
     const wrapper = mount(App);
     await flushPromises();
     expect(() => wrapper.unmount()).not.toThrow();
+  });
+  it('writes as the page session and stops after sign-out (App wiring)', async () => {
+    const registered = {};
+    document.modelContext = {
+      registerTool: (tool) => { registered[tool.name] = tool; }
+    };
+    localStorage.setItem('bucket-list:session-token', 'owner-token');
+    fetchItems.mockReset().mockResolvedValue(raw);
+    postAction.mockReset().mockResolvedValue({ id: 9 });
+    const { default: App } = await import('../App.vue');
+    const wrapper = mount(App);
+    await flushPromises();
+
+    const added = await registered.add_bucket_list_item.execute({ title: 'Swim' });
+    expect(added.ok).toBe(true);
+    expect(postAction).toHaveBeenCalledWith(
+      { sessionToken: 'owner-token', shareToken: '' }, 'add_item', expect.any(Object)
+    );
+    await flushPromises();
+    expect(fetchItems).toHaveBeenCalledTimes(2);
+
+    // Signed out while the request was out: nothing is returned or reloaded.
+    let resolve;
+    postAction.mockReturnValueOnce(new Promise((r) => { resolve = r; }));
+    const call = registered.delete_bucket_list_item.execute({ id: '1', confirm: true });
+    await Promise.resolve();
+    await wrapper.find('button[title="サインアウト"]').trigger('click');
+    resolve({});
+    expect((await call).error).toMatch(/session changed or ended/);
+    await flushPromises();
+    expect(fetchItems).toHaveBeenCalledTimes(2);
+    expect((await registered.add_bucket_list_item.execute({ title: 'x' })).error).toMatch(/Not signed in/);
+
+    // Another tab signed out: the token saved on this device is gone.
+    localStorage.setItem('bucket-list:session-token', 'owner-token');
+    wrapper.unmount();
+    const again = mount(App);
+    await flushPromises();
+    localStorage.removeItem('bucket-list:session-token');
+    postAction.mockClear();
+    expect((await registered.update_bucket_list_item.execute({ id: '1', title: 'x' })).error).toMatch(/Not signed in/);
+    expect(postAction).not.toHaveBeenCalled();
+    again.unmount();
   });
 });

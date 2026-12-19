@@ -213,4 +213,45 @@ describe('useAuth', () => {
     await nextTick();
     expect(auth.googleScriptError.value).toBe(true);
   });
+  it('reports the current session only while it matches the saved one', async () => {
+    localStorage.setItem('bucket-list:session-token', 'owner-1');
+    const { auth } = mountAuth();
+    const session = auth.currentSession();
+    expect(session).toEqual({ epoch: 0, auth: { sessionToken: 'owner-1', shareToken: '' } });
+    expect(auth.isCurrentSession(session)).toBe(true);
+    expect(auth.isCurrentSession(null)).toBe(false);
+
+    // Another tab signed out (or signed in as someone else).
+    localStorage.setItem('bucket-list:session-token', 'owner-2');
+    expect(auth.currentSession()).toBe(null);
+    expect(auth.isCurrentSession(session)).toBe(false);
+    localStorage.setItem('bucket-list:session-token', 'owner-1');
+    expect(auth.isCurrentSession(session)).toBe(true);
+
+    // Signing out and back in with a new session is a new epoch.
+    auth.logout();
+    expect(auth.currentSession()).toBe(null);
+    exchangeSession.mockResolvedValueOnce({ session_token: 'owner-1' });
+    await auth.handleGoogleCredential({ credential: 'cred' });
+    expect(auth.currentSession().epoch).toBe(2);
+    expect(auth.isCurrentSession(session)).toBe(false);
+    expect(auth.isCurrentSession({ epoch: 2, auth: { sessionToken: 'owner-1', shareToken: 'x' } })).toBe(false);
+  });
+
+  it('checks a share session against the share token saved for this tab', () => {
+    window.history.replaceState(null, '', `${window.location.pathname}#share=link-1`);
+    const { auth } = mountAuth();
+    const session = auth.currentSession();
+    expect(session.auth).toEqual({ sessionToken: '', shareToken: 'link-1' });
+    sessionStorage.setItem('bucket-list:share-token', 'link-2');
+    expect(auth.currentSession()).toBe(null);
+    expect(auth.isCurrentSession(session)).toBe(false);
+    sessionStorage.removeItem('bucket-list:share-token');
+    expect(auth.currentSession()).toBe(null);
+  });
+
+  it('has no current session when signed out', () => {
+    const { auth } = mountAuth();
+    expect(auth.currentSession()).toBe(null);
+  });
 });
