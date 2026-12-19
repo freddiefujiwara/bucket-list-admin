@@ -33,6 +33,10 @@ export const useAuth = () => {
   const googleReady = ref(false);
   const googleScriptError = ref(false);
   const googleButtonRoot = ref(null);
+  // Bumped whenever the page's credentials change (sign-in, sign-out),
+  // so a write that started under one session can tell that the
+  // session it acts as has ended, even if the same token comes back.
+  const authEpoch = ref(0);
 
   const isAuthenticated = computed(() => Boolean(shareToken.value || sessionToken.value));
   const isOwner = computed(() => Boolean(sessionToken.value));
@@ -70,6 +74,7 @@ export const useAuth = () => {
       if (result?.session_token) {
         sessionToken.value = result.session_token;
         localStorage.setItem(SESSION_TOKEN_KEY, result.session_token);
+        authEpoch.value += 1;
       } else {
         signInError.value = 'ログインに失敗しました。もう一度お試しください。';
       }
@@ -118,6 +123,7 @@ export const useAuth = () => {
 
   const logout = () => {
     const endingSession = sessionToken.value;
+    authEpoch.value += 1;
     sessionToken.value = '';
     shareToken.value = '';
     localStorage.removeItem(SESSION_TOKEN_KEY);
@@ -127,6 +133,31 @@ export const useAuth = () => {
       // regardless of the outcome.
       revokeSession(endingSession).catch(() => {});
     }
+  };
+
+  // The session the page is signed in with, as { epoch, auth }, but only
+  // while its credential is still the one saved on this device (another
+  // tab may have signed out, or opened another share link). Otherwise
+  // null. The server checks expiry on every request (401/403).
+  const currentSession = () => {
+    if (!isAuthenticated.value) {
+      return null;
+    }
+    const stored = shareToken.value
+      ? sessionStorage.getItem(SHARE_TOKEN_KEY)
+      : localStorage.getItem(SESSION_TOKEN_KEY);
+    if (stored !== (shareToken.value || sessionToken.value)) {
+      return null;
+    }
+    return { epoch: authEpoch.value, auth: { ...authParams.value } };
+  };
+
+  // True while `session` (from currentSession) is still the page's session.
+  const isCurrentSession = (session) => {
+    const now = currentSession();
+    return Boolean(session && now && now.epoch === session.epoch &&
+      now.auth.sessionToken === session.auth.sessionToken &&
+      now.auth.shareToken === session.auth.shareToken);
   };
 
   onMounted(loadGoogleScript);
@@ -143,6 +174,8 @@ export const useAuth = () => {
     googleScriptError,
     googleButtonRoot,
     handleGoogleCredential,
-    logout
+    logout,
+    currentSession,
+    isCurrentSession
   };
 };

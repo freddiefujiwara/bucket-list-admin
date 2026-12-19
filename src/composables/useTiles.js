@@ -90,19 +90,35 @@ export const useTiles = (getAuthParams, onAuthError) => {
     tiles.value = [];
   };
 
+  // Only the latest load, for the credentials it started with, may
+  // commit: a load that finishes after a sign-out, a switch to another
+  // share link or a newer load is dropped.
+  let loadSeq = 0;
+  const sameAuth = (a, b) =>
+    a?.sessionToken === b?.sessionToken && a?.shareToken === b?.shareToken;
+
   const loadTiles = async () => {
+    const seq = ++loadSeq;
+    const auth = getAuthParams();
+    const stillCurrent = () => seq === loadSeq && sameAuth(auth, getAuthParams());
     loading.value = true;
     error.value = '';
     filters.value = emptyFilters();
     selectedIndex.value = -1;
     try {
-      const data = await fetchItems(getAuthParams());
-      rawData.value = data;
-      tiles.value = sortItems(normalizeItems(data));
+      const data = await fetchItems(auth);
+      if (stillCurrent()) {
+        rawData.value = data;
+        tiles.value = sortItems(normalizeItems(data));
+      }
     } catch (err) {
-      handleLoadError(err);
+      if (stillCurrent()) {
+        handleLoadError(err);
+      }
     } finally {
-      loading.value = false;
+      if (seq === loadSeq) {
+        loading.value = false;
+      }
     }
   };
 

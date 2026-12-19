@@ -61,4 +61,52 @@ describe('useTiles abnormal payloads', () => {
 
     expect(tiles.filteredTiles.value[0].title).toBe('42');
   });
+  it('drops a load that finishes after the credentials changed', async () => {
+    let auth = { sessionToken: 'a', shareToken: '' };
+    let resolveFetch;
+    fetch.mockReturnValueOnce(new Promise((resolve) => { resolveFetch = resolve; }));
+    const onAuthError = vi.fn();
+    const tiles = useTiles(() => auth, onAuthError);
+
+    const loading = tiles.loadTiles();
+    auth = { sessionToken: '', shareToken: '' };
+    resolveFetch(jsonResponse([{ id: 1, title: 'A' }]));
+    await loading;
+
+    expect(tiles.totalCount.value).toBe(0);
+    expect(tiles.loading.value).toBe(false);
+  });
+
+  it('ignores an auth error from a load whose credentials were replaced', async () => {
+    let auth = { sessionToken: '', shareToken: 'old' };
+    let resolveFetch;
+    fetch.mockReturnValueOnce(new Promise((resolve) => { resolveFetch = resolve; }));
+    const onAuthError = vi.fn();
+    const tiles = useTiles(() => auth, onAuthError);
+
+    const loading = tiles.loadTiles();
+    auth = { sessionToken: '', shareToken: 'new' };
+    resolveFetch(jsonResponse({ error: { code: 401, message: 'expired' } }));
+    await loading;
+
+    expect(onAuthError).not.toHaveBeenCalled();
+    expect(tiles.error.value).toBe('');
+  });
+
+  it('lets only the latest of two loads commit', async () => {
+    let resolveFirst;
+    fetch
+      .mockReturnValueOnce(new Promise((resolve) => { resolveFirst = resolve; }))
+      .mockResolvedValueOnce(jsonResponse([{ id: 2, title: 'B' }]));
+    const tiles = useTiles(() => ({}), () => {});
+
+    const first = tiles.loadTiles();
+    await tiles.loadTiles();
+    expect(tiles.loading.value).toBe(false);
+    resolveFirst(jsonResponse([{ id: 1, title: 'A' }]));
+    await first;
+
+    expect(tiles.filteredTiles.value.map((item) => item.title)).toEqual(['B']);
+    expect(tiles.loading.value).toBe(false);
+  });
 });
