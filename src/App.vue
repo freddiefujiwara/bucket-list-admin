@@ -109,7 +109,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import FilterBar from './components/FilterBar.vue';
 import ItemEditor from './components/ItemEditor.vue';
 import SharePanel from './components/SharePanel.vue';
@@ -119,6 +119,8 @@ import { useAuth } from './composables/useAuth';
 import { useTiles } from './composables/useTiles';
 import { useTileEditor } from './composables/useTileEditor';
 import { THEME_KEY, applyTheme, nextTheme, resolveTheme } from './utils/theme';
+import { registerWebMcpTools } from './webmcp';
+import { createBucketListTools } from './webmcpTools';
 
 const authNotice = ref('');
 const shareExpired = ref(false);
@@ -158,6 +160,7 @@ const handleAuthError = () => {
 };
 
 const {
+  tiles,
   loading,
   error,
   filters,
@@ -202,6 +205,15 @@ const {
   openAdd, openEdit, closeEditor,
   saveEditor, deleteEditor, deleteFromModal,
 } = useTileEditor({ selectedTile, closeTile, createItem, updateItem, deleteItem });
+
+// WebMCP: read-only tools for AI agents in the browser (no-op elsewhere).
+let webMcpController = null;
+onMounted(() => {
+  webMcpController = registerWebMcpTools(
+    createBucketListTools({ isAuthenticated, loading, error, tiles })
+  );
+});
+onUnmounted(() => webMcpController?.abort());
 </script>
 
 <style scoped>

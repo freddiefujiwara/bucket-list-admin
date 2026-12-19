@@ -75,6 +75,16 @@ npm test
 
 This command will execute all unit tests and display a coverage report.
 
+## WebMCP Tools for AI Agents
+
+The app registers read-only [WebMCP](https://developer.chrome.com/docs/ai/webmcp) tools so an AI agent in the browser can read the bucket list without clicking through the page (`src/webmcp.js`, `src/webmcpTools.js`). They use the items already loaded after sign-in and never write anything. WebMCP is a Chrome origin trial: it needs the Chrome flag or an origin-trial token, and in other browsers nothing changes.
+
+| Tool | Returns |
+| --- | --- |
+| `get_bucket_list_summary` | Total, completed, in-progress and not-completed counts, plus counts per category and target age |
+| `list_bucket_list_items` | Items in page order, filtered by category, target age, status or text, with paging (limit 20, max 100) |
+| `get_bucket_list_item` | One item by id: note, progress, next action, completion date and image link |
+
 ## Deployment
 
 This project is configured for deployment to GitHub Pages.

@@ -162,6 +162,7 @@ export const useTiles = (getAuthParams, onAuthError) => {
   };
 
   return {
+    tiles,
     loading,
     error,
     filters,
