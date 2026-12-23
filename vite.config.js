@@ -12,6 +12,8 @@ export default defineConfig(({ mode }) => {
       coverage: {
         provider: 'v8',
         reporter: ['text', 'html'],
+        include: ['src/**/*.{js,vue}'],
+        all: true,
         thresholds: {
           statements: 100,
           branches: 100,
@@ -19,9 +21,7 @@ export default defineConfig(({ mode }) => {
           lines: 100
         },
         exclude: [
-          'src/main.js',
-          '*.js',
-          'e2e/**'
+          'src/tests/**'
         ]
       }
     }

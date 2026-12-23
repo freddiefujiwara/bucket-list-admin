@@ -149,4 +149,70 @@ describe('SharePanel', () => {
 
     expect(wrapper.find('.share-message').text()).toBe('リンクの取り消しに失敗しました。');
   });
+
+  it('does nothing when copying before a link is issued', async () => {
+    const writeText = vi.fn().mockResolvedValue();
+    Object.assign(navigator, { clipboard: { writeText } });
+    const wrapper = mountPanel();
+
+    await wrapper.get('.share-copy').trigger('click');
+    await flushPromises();
+
+    expect(writeText).not.toHaveBeenCalled();
+  });
+
+  it('does not copy while another action is busy', async () => {
+    const writeText = vi.fn().mockResolvedValue();
+    Object.assign(navigator, { clipboard: { writeText } });
+    issueShare.mockResolvedValueOnce({
+      share_token: 'tok-123',
+      expires_at: '2026-12-07T00:00:00.000Z'
+    });
+    const wrapper = mountPanel();
+    await wrapper.get('.share-issue').trigger('click');
+    await flushPromises();
+
+    // Re-issuing stays pending, so the panel is busy.
+    let resolveIssue;
+    issueShare.mockImplementationOnce(
+      () => new Promise((resolve) => { resolveIssue = resolve; })
+    );
+    await wrapper.get('.share-issue').trigger('click');
+    await wrapper.get('.share-copy').trigger('click');
+    await flushPromises();
+    expect(writeText).not.toHaveBeenCalled();
+
+    resolveIssue({
+      share_token: 'tok-456',
+      expires_at: '2026-12-07T00:00:00.000Z'
+    });
+    await flushPromises();
+  });
+
+  it('ignores a copy that finishes after the link was revoked', async () => {
+    let resolveCopy;
+    const writeText = vi.fn(
+      () => new Promise((resolve) => { resolveCopy = resolve; })
+    );
+    Object.assign(navigator, { clipboard: { writeText } });
+    issueShare.mockResolvedValue({
+      share_token: 'tok-123',
+      expires_at: '2026-12-07T00:00:00.000Z'
+    });
+    revokeShare.mockResolvedValue({ revoked: true });
+    const wrapper = mountPanel();
+    await wrapper.get('.share-issue').trigger('click');
+    await flushPromises();
+
+    await wrapper.get('.share-copy').trigger('click');
+    await wrapper.get('.share-revoke').trigger('click');
+    await flushPromises();
+    expect(wrapper.text()).toContain('リンクを取り消しました。');
+
+    resolveCopy();
+    await flushPromises();
+    // The stale copy must not clear the revoke message or claim success.
+    expect(wrapper.text()).toContain('リンクを取り消しました。');
+    expect(wrapper.get('.share-copy').text()).toBe('URLをコピー');
+  });
 });
