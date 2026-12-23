@@ -28,9 +28,10 @@
 ## Testing Guidelines
 - Frameworks: Vitest + `@vue/test-utils` with `jsdom`.
 - Tests live in `src/tests/` and mirror feature names (e.g., `app.test.js`).
-- The project enforces **100% test coverage**. This is checked automatically in CI.
-  - The following files are excluded from this requirement: `src/main.js` and any `*.js` files in the root directory.
-- Run `npm test` for quick checks and `npm run test:coverage` before PRs.
+- The project enforces **100% test coverage** (lines, branches, functions,
+  statements) over `src/**/*.{js,vue}` (`all: true`; only `src/tests/**` is
+  excluded). `npm test` runs Vitest with coverage, so CI checks it on every run.
+- Run `npm test` before PRs (`npm run test:coverage` is the same command).
 
 ## Commit & Pull Request Guidelines
 - Commit messages follow Conventional Commits: `feat:`, `docs:`, `refactor:`, `build:`.
